@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "An imported study note from Samsung Notes, NotebookLM, or another source.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the note owner." },
+        "title": { "type": "string", "description": "Display title of the note (1-200 chars)." },
+        "content": { "type": "string", "description": "Extracted or pasted note body text (1-100000 chars)." },
+        "source": {
+          "type": "string",
+          "enum": ["SAMSUNG_NOTES", "NOTEBOOK_LM", "OTHER"],
+          "description": "Origin app for the imported note."
+        },
+        "topic": { "type": "string", "description": "Course or subject tag (0-80 chars)." },
+        "importMethod": {
+          "type": "string",
+          "enum": ["PASTE", "FILE", "SHARE", "PHOTO_SCAN", "PDF_EXTRACT", "SAMPLE"],
+          "description": "How the note entered StudyBridge."
+        },
+        "wordCount": { "type": "integer", "description": "Approximate word count of content." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set on create via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "content", "source", "topic", "importMethod", "wordCount", "createdAt", "updatedAt"]
+    },
+    "SynthesisGuide": {
+      "title": "SynthesisGuide",
+      "description": "An AI-synthesized study guide uniting selected Samsung Notes and NotebookLM sources.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the guide owner." },
+        "title": { "type": "string", "description": "Synthesized guide title (1-200 chars)." },
+        "topic": { "type": "string", "description": "Subject or course label (0-80 chars)." },
+        "focusMode": {
+          "type": "string",
+          "enum": ["BALANCED", "COMPARE_GAPS", "CHEAT_SHEET", "FLASHCARDS"],
+          "description": "Synthesis focus preset chosen by the student."
+        },
+        "sourceNoteIds": { "type": "array", "description": "IDs of source notes used (max 30)." },
+        "sourceNoteTitles": { "type": "array", "description": "Titles of source notes used (max 30)." },
+        "hasSamsungSource": { "type": "boolean", "description": "Whether at least one Samsung Notes source contributed." },
+        "hasNotebookSource": { "type": "boolean", "description": "Whether at least one NotebookLM source contributed." },
+        "executiveSummary": { "type": "string", "description": "Unified overview combining both sources (1-10000 chars)." },
+        "keyConcepts": { "type": "array", "description": "Structured concept map entries with source tags (max 40)." },
+        "gapsAndInsights": { "type": "array", "description": "Cross-app discrepancies, gaps, or complementary insights (max 30)." },
+        "outlineSections": { "type": "array", "description": "Structured study outline sections (max 30)." },
+        "flashcards": { "type": "array", "description": "Active-recall flashcards with mastery flags (max 40)." },
+        "quizQuestions": { "type": "array", "description": "Multiple-choice practice questions (max 25)." },
+        "audioRecapScript": { "type": "string", "description": "Conversational recap script for Text-to-Speech playback (0-10000 chars)." },
+        "bestQuizScore": { "type": "integer", "description": "Highest quiz score percentage (0-100)." },
+        "quizAttempts": { "type": "integer", "description": "Number of completed quiz attempts." },
+        "masteredCardCount": { "type": "integer", "description": "Count of flashcards marked mastered." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set on create via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId", "title", "topic", "focusMode", "sourceNoteIds", "sourceNoteTitles",
+        "hasSamsungSource", "hasNotebookSource", "executiveSummary", "keyConcepts",
+        "gapsAndInsights", "outlineSections", "flashcards", "quizQuestions",
+        "audioRecapScript", "bestQuizScore", "quizAttempts", "masteredCardCount",
+        "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyNote" },
+      "description": "User-owned imported study notes from Samsung Notes and NotebookLM."
+    },
+    "/users/{userId}/syntheses/{synthesisId}": {
+      "schema": { "$ref": "#/entities/SynthesisGuide" },
+      "description": "User-owned AI synthesis guides, flashcards, and quiz progress."
+    }
+  }
+}

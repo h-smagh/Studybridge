@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">StudyBridge</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_synthesize">Synthesize</string>
+    <string name="nav_study">Study</string>
+    <string name="nav_profile">Profile</string>
+    <string name="source_samsung_notes">Samsung Notes</string>
+    <string name="source_notebook_lm">NotebookLM</string>
+    <string name="source_other">Other</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="auth_headline">Turn scattered notes into clarity.</string>
+    <string name="auth_subhead">Import from Samsung Notes and NotebookLM, then synthesize unified study guides, flashcards, and quizzes with AI.</string>
+    <string name="empty_library_title">Your study desk is ready</string>
+    <string name="empty_library_body">Paste notes, pick exported PDFs or text files, scan handwritten pages, or share directly from Samsung Notes and NotebookLM.</string>
+    <string name="load_sample_notes">Try with sample notes</string>
+    <string name="synthesize_cta">Synthesize with AI</string>
+    <string name="import_note">Import note</string>
+</resources>

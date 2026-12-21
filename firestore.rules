@@ -1,0 +1,148 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidStudyNote(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 100000 &&
+             data.source in ['SAMSUNG_NOTES', 'NOTEBOOK_LM', 'OTHER'] &&
+             data.topic is string && data.topic.size() <= 80 &&
+             data.importMethod in ['PASTE', 'FILE', 'SHARE', 'PHOTO_SCAN', 'PDF_EXTRACT', 'SAMPLE'] &&
+             data.wordCount is int && data.wordCount >= 0 && data.wordCount <= 200000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSynthesisGuide(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.topic is string && data.topic.size() <= 80 &&
+             data.focusMode in ['BALANCED', 'COMPARE_GAPS', 'CHEAT_SHEET', 'FLASHCARDS'] &&
+             data.sourceNoteIds is list && data.sourceNoteIds.size() <= 30 &&
+             (data.sourceNoteIds.size() == 0 || data.sourceNoteIds[0] is string) &&
+             data.sourceNoteTitles is list && data.sourceNoteTitles.size() <= 30 &&
+             (data.sourceNoteTitles.size() == 0 || data.sourceNoteTitles[0] is string) &&
+             data.hasSamsungSource is bool &&
+             data.hasNotebookSource is bool &&
+             data.executiveSummary is string && data.executiveSummary.size() >= 1 && data.executiveSummary.size() <= 10000 &&
+             data.keyConcepts is list && data.keyConcepts.size() <= 40 &&
+             (data.keyConcepts.size() == 0 || data.keyConcepts[0] is map) &&
+             data.gapsAndInsights is list && data.gapsAndInsights.size() <= 30 &&
+             (data.gapsAndInsights.size() == 0 || data.gapsAndInsights[0] is string) &&
+             data.outlineSections is list && data.outlineSections.size() <= 30 &&
+             (data.outlineSections.size() == 0 || data.outlineSections[0] is map) &&
+             data.flashcards is list && data.flashcards.size() <= 40 &&
+             (data.flashcards.size() == 0 || data.flashcards[0] is map) &&
+             data.quizQuestions is list && data.quizQuestions.size() <= 25 &&
+             (data.quizQuestions.size() == 0 || data.quizQuestions[0] is map) &&
+             data.audioRecapScript is string && data.audioRecapScript.size() <= 10000 &&
+             data.bestQuizScore is int && data.bestQuizScore >= 0 && data.bestQuizScore <= 100 &&
+             data.quizAttempts is int && data.quizAttempts >= 0 && data.quizAttempts <= 10000 &&
+             data.masteredCardCount is int && data.masteredCardCount >= 0 && data.masteredCardCount <= 40 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/notes/{noteId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(noteId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(noteId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'content', 'source', 'topic',
+                         'importMethod', 'wordCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'content', 'source', 'topic',
+                         'importMethod', 'wordCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidStudyNote(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(noteId) &&
+                       isValidStudyNote(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'content', 'source', 'topic', 'wordCount', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(noteId);
+    }
+
+    match /users/{userId}/syntheses/{synthesisId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(synthesisId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(synthesisId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'topic', 'focusMode', 'sourceNoteIds', 'sourceNoteTitles',
+                         'hasSamsungSource', 'hasNotebookSource', 'executiveSummary', 'keyConcepts',
+                         'gapsAndInsights', 'outlineSections', 'flashcards', 'quizQuestions',
+                         'audioRecapScript', 'bestQuizScore', 'quizAttempts', 'masteredCardCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'topic', 'focusMode', 'sourceNoteIds', 'sourceNoteTitles',
+                         'hasSamsungSource', 'hasNotebookSource', 'executiveSummary', 'keyConcepts',
+                         'gapsAndInsights', 'outlineSections', 'flashcards', 'quizQuestions',
+                         'audioRecapScript', 'bestQuizScore', 'quizAttempts', 'masteredCardCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSynthesisGuide(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(synthesisId) &&
+                       isValidSynthesisGuide(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Update flashcard mastery progress
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'flashcards', 'masteredCardCount', 'updatedAt'
+                         ]) ||
+                         // Action: Record quiz attempt score
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'bestQuizScore', 'quizAttempts', 'updatedAt'
+                         ]) ||
+                         // Action: Rename guide or edit topic
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'topic', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(synthesisId);
+    }
+  }
+}

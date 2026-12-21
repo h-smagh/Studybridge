@@ -1,0 +1,6 @@
+{
+  "name": "StudyBridge",
+  "description": "Import and synthesize your Samsung Notes and NotebookLM study materials into unified guides, flashcards, and quizzes with AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
