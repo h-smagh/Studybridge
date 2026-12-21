@@ -99,6 +99,59 @@ jobs:
           fi
           echo "Created temporary debug keystore successfully."
 
+      - name: Restore google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="app/google-services.json"
+
+          if [[ -f "$TARGET" && -s "$TARGET" ]]; then
+            echo "Found existing $TARGET in repository."
+            exit 0
+          fi
+
+          if [[ -z "${GOOGLE_SERVICES_JSON:-}" ]]; then
+            echo "::error::Missing $TARGET. AI Studio omits app/google-services.json when pushing to GitHub, which prevents R.string.default_web_client_id from being generated."
+            echo "::error::Add the contents of app/google-services.json (from AI Studio or Firebase Console) as a repository secret named GOOGLE_SERVICES_JSON under Settings -> Secrets and variables -> Actions, then re-run this workflow."
+            exit 1
+          fi
+
+          python3 -c '
+          import base64, json, os, sys
+          raw = os.environ["GOOGLE_SERVICES_JSON"].strip()
+          if raw.startswith("{"):
+              content = raw
+          else:
+              content = base64.b64decode(raw).decode("utf-8")
+          parsed = json.loads(content)
+          if "project_info" not in parsed or "client" not in parsed:
+              sys.exit("GOOGLE_SERVICES_JSON is valid JSON but missing required Firebase fields (project_info/client).")
+          with open("app/google-services.json", "w", encoding="utf-8") as f:
+              json.dump(parsed, f, indent=2)
+          '
+          echo "Restored $TARGET from GOOGLE_SERVICES_JSON secret (contents not logged)."
+
+      - name: Ensure Android SDK Platform 37
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          if [[ -d "$SDK_DIR/platforms/android-37.0" && ! -e "$SDK_DIR/platforms/android-37" ]]; then
+            ln -s "$SDK_DIR/platforms/android-37.0" "$SDK_DIR/platforms/android-37"
+            echo "Created symlink android-37 -> android-37.0"
+          elif [[ ! -d "$SDK_DIR/platforms/android-37.0" && ! -d "$SDK_DIR/platforms/android-37" ]]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+            if [[ -z "$SDKMANAGER" && -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]]; then
+              SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+            fi
+            if [[ -n "$SDKMANAGER" ]]; then
+              yes | "$SDKMANAGER" --licenses >/dev/null || true
+              "$SDKMANAGER" "platforms;android-37.0" || "$SDKMANAGER" "platforms;android-37"
+            fi
+          fi
+
       - name: Build debug APK
         shell: bash
         run: gradle :app:assembleDebug --stacktrace --no-daemon
